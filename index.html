@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IELTS Computer-Delivered Mock Test (Pro Version)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background-color: #f0f2f5;
+            color: #333;
+        }
+        /* Top Navigation / Toolbar */
+        .top-nav {
+            background-color: #2c3e50;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        .nav-tabs button {
+            background-color: #34495e;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin-right: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 4px 4px 0 0;
+            transition: background 0.2s;
+        }
+        .nav-tabs button:hover {
+            background-color: #465c71;
+        }
+        .nav-tabs button.active {
+            background-color: #fff;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+        .tools button {
+            background-color: #f1c40f;
+            border: none;
+            padding: 8px 15px;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 4px;
+            margin-left: 10px;
+            color: #333;
+        }
+        .tools button.clear {
+            background-color: #ecf0f1;
+        }
+        .tools button:hover {
+            opacity: 0.9;
+        }
+        
+        /* Split Screen Layout */
+        .container {
+            display: flex;
+            width: 100%;
+            flex: 1;
+            overflow: hidden;
+        }
+        .left-pane, .right-pane {
+            flex: 1;
+            padding: 30px 40px;
+            overflow-y: auto;
+            box-sizing: border-box;
+            background-color: #fff;
+        }
+        .left-pane {
+            border-right: 3px solid #e0e0e0;
+        }
+        
+        /* Passage Styles */
+        h2 { text-align: center; color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 15px; }
+        .passage-content { display: none; }
+        .passage-content.active { display: block; }
+        .passage-text p { line-height: 1.8; font-size: 16.5px; margin-bottom: 20px; text-align: justify; font-family: 'Times New Roman', Times, serif; }
+        .passage-text p strong { display: inline-block; width: 25px; font-family: Arial, sans-serif; }
+        .highlight { background-color: #ffeaa7; padding: 2px; border-radius: 2px; }
+        
+        /* Questions Styles */
+        .question-content { display: none; }
+        .question-content.active { display: block; }
+        .question-section { margin-bottom: 40px; }
+        .question-section h3 { background-color: #edf2f7; padding: 12px; border-radius: 4px; color: #2c3e50; font-size: 16px; border-left: 4px solid #3498db; }
+        .instruction { font-style: italic; color: #555; margin-bottom: 15px; }
+        .question-item { margin-bottom: 25px; font-size: 16px; line-height: 1.6; background: #fafbfc; padding: 25px; border-radius: 6px; border: 1px solid #e2e8f0; }
+        input[type="text"], select { padding: 8px; font-size: 16px; border: 1px solid #cbd5e0; border-radius: 4px; margin: 0 5px; font-weight: bold; color: #2c3e50; }
+        input[type="text"] { width: 160px; }
+        input.correct, select.correct { border: 2px solid #48bb78; background-color: #f0fff4; }
+        input.wrong, select.wrong { border: 2px solid #f56565; background-color: #fff5f5; }
+        
+        /* Feedback Box */
+        .feedback { display: none; margin-top: 15px; padding: 20px; background-color: #f0fff4; border-left: 6px solid #48bb78; font-size: 15px; line-height: 1.6; border-radius: 4px; }
+        .feedback.error { background-color: #fff5f5; border-left: 6px solid #f56565; }
+        .evidence-quote { background-color: #fff; border: 1px dashed #cbd5e0; padding: 12px; margin: 10px 0; font-style: italic; font-family: 'Times New Roman', Times, serif; color: #2c3e50; font-size: 16px; border-left: 4px solid #718096; }
+        
+        /* Submit Button */
+        .submit-area { text-align: center; margin-top: 30px; padding-top: 20px; border-top: 2px dashed #e2e8f0; }
+        .submit-btn { background-color: #e74c3c; color: #fff; border: none; padding: 12px 30px; font-size: 18px; cursor: pointer; border-radius: 4px; font-weight: bold; transition: background 0.2s; }
+        .submit-btn:hover { background-color: #c0392b; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <div class="nav-tabs">
+            <button class="tab-link active" onclick="openPassage(event, 'p1')">Passage 1</button>
+            <button class="tab-link" onclick="openPassage(event, 'p2')">Passage 2</button>
+            <button class="tab-link" onclick="openPassage(event, 'p3')">Passage 3</button>
+        </div>
+        <div class="tools">
+            <span style="font-size: 14px; margin-right: 15px;">劃選左側文章單字後點擊：</span>
+            <button onclick="highlightSelection()">Highlight (高亮標註)</button>
+            <button class="clear" onclick="clearHighlights()">Clear (清除高亮)</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- LEFT PANE: READING PASSAGES -->
+        <div class="left-pane">
+            
+            <!-- Passage 1 -->
+            <div id="text-p1" class="passage-content active">
+                <h2>The Psychology of Waiting</h2>
+                <div class="passage-text">
+                    <p>Most people dislike waiting. Whether standing in a queue at a supermarket, sitting in traffic, or watching a delayed train announcement, waiting is generally perceived as an unpleasant experience. Yet psychologists have discovered that the amount of time people spend waiting is often less important than how they interpret that waiting time. Research over the past fifty years has shown that our perception of delays can be shaped by a wide range of psychological factors, many of which have little connection to the actual duration involved.</p>
+                    <p><strong>A</strong> One of the earliest attempts to understand this phenomenon was conducted by the American psychologist David Maister in the 1980s. Maister proposed that unoccupied time feels longer than occupied time. This helps explain why airports frequently place baggage claim areas far from arrival gates. In many cases, passengers spend less time standing beside a luggage carousel because much of the delay is absorbed by the walk itself. Although the total journey takes the same amount of time, travellers report greater satisfaction because they feel that progress is being made.</p>
+                    <p><strong>B</strong> Subsequent studies have confirmed that uncertainty plays an equally important role. People generally tolerate long waits if they know how long the delay will last. By contrast, even short interruptions can provoke frustration when no explanation is provided. In one experiment, hospital patients who were informed about expected waiting times reported significantly higher satisfaction levels than patients who experienced shorter waits but received no information. Researchers concluded that predictability reduces anxiety by allowing individuals to adjust their expectations.</p>
+                    <p><strong>C</strong> Another influential theory concerns fairness. People are often willing to accept delays if they believe everyone is being treated equally. However, perceptions of injustice can dramatically increase dissatisfaction. This explains why queues that appear to move unevenly are often a source of irritation. Customers who observe others receiving preferential treatment frequently report stronger negative emotions than those who simply experience longer delays. In such situations, the emotional response is linked less to the delay itself than to the belief that established rules have been violated.</p>
+                    <p><strong>D</strong> The environment in which waiting occurs also affects people's experience. Studies conducted in public transport systems have shown that travellers waiting in clean, well-lit stations consistently estimate delays as shorter than those waiting in crowded or poorly maintained surroundings. Some researchers argue that environmental comfort acts as a distraction, reducing the amount of attention devoted to monitoring time. Others suggest that pleasant surroundings create a more positive emotional state, which influences judgments about duration.</p>
+                    <p><strong>E</strong> Technological developments have introduced new dimensions to the psychology of waiting. Before the widespread adoption of smartphones, people had relatively limited opportunities to occupy themselves during delays. Today, however, passengers can browse the internet, watch videos, send messages, or complete work tasks while waiting. As a result, many forms of waiting have become less noticeable. Nevertheless, technology has also increased expectations. Consumers now demand rapid responses from businesses and often perceive delays that would once have seemed acceptable as unreasonable. Researchers describe this phenomenon as the acceleration effect: as services become faster, tolerance for waiting declines.</p>
+                    <p><strong>F</strong> Not all waiting experiences are negative. In some circumstances, anticipation can enhance enjoyment. Studies of consumer behaviour have found that people often derive pleasure from looking forward to a future event, such as a holiday, concert, or major purchase. The waiting period itself becomes part of the experience. Psychologists refer to this as anticipatory utility, a concept suggesting that future rewards can generate present satisfaction. Interestingly, some experiments indicate that people occasionally prefer a longer wait before a desirable event because it prolongs the period of anticipation.</p>
+                    <p><strong>G</strong> However, anticipation does not always produce positive outcomes. Excessively long delays may encourage rumination, causing people to focus on potential problems or disappointments. For example, individuals awaiting examination results often report elevated stress levels despite having no control over the outcome. In these situations, the psychological burden stems not from inactivity but from repeated mental engagement with uncertain possibilities.</p>
+                    <p><strong>H</strong> Recent research has focused on the biological mechanisms underlying waiting behaviour. Brain imaging studies suggest that regions associated with reward processing become active when people anticipate future benefits. At the same time, areas linked to self-control help individuals resist the temptation of immediate gratification. These findings have contributed to a broader understanding of patience as a cognitive skill rather than merely a personality trait.</p>
+                    <p><strong>I</strong> The implications extend beyond everyday inconveniences. Governments, healthcare providers, transport authorities, and commercial organisations increasingly recognise that the management of waiting experiences can influence public satisfaction. Consequently, many institutions now invest resources not only in reducing delays but also in improving how those delays are perceived. According to psychologists, the most effective strategy may not always involve making people wait less; instead, it may involve changing the meaning they attach to the wait itself.</p>
+                </div>
+            </div>
+
+            <!-- Passage 2 -->
+            <div id="text-p2" class="passage-content">
+                <h2>The Secret Life of Trees</h2>
+                <div class="passage-text">
+                    <p>For centuries, trees were regarded as largely independent organisms competing with one another for sunlight, water, and nutrients. Forests were often described as battlefields where stronger trees survived and weaker ones perished. However, a growing body of scientific evidence suggests that this picture is incomplete. In recent decades, researchers have discovered that trees are connected through complex underground networks that allow them to exchange resources, transmit chemical signals, and even influence one another's chances of survival.</p>
+                    <p>The first clues emerged from studies of mycorrhizal fungi. These microscopic organisms colonise plant roots and extend vast networks of thread-like filaments through the soil. In return for sugars produced by photosynthesis, fungi help trees absorb water and minerals that would otherwise remain inaccessible. For many years, scientists viewed this relationship as a simple exchange between individual trees and fungi. More recent investigations, however, have revealed that fungal networks frequently connect multiple trees simultaneously, creating what some researchers have termed the "wood wide web".</p>
+                    <p><strong>A</strong> One of the most influential scientists in this field is Suzanne Simard, whose experiments in Canadian forests transformed understanding of tree ecology. By introducing radioactive carbon isotopes into selected trees and tracking their movement, Simard demonstrated that carbon compounds could travel through fungal networks from one tree to another. Her findings challenged the traditional assumption that trees function as entirely separate entities. Instead, they suggested that forests may operate as interconnected communities.</p>
+                    <p><strong>B</strong> Further research has shown that resource sharing appears particularly important during periods of environmental stress. In one study, mature trees were observed transferring carbon to younger seedlings growing in deep shade, where photosynthesis was limited. These transfers were most pronounced when conditions were difficult, leading some scientists to argue that cooperation may play a larger role in forest ecosystems than previously recognised.</p>
+                    <p><strong>C</strong> The exchange of resources is not the only form of communication taking place. Trees also release chemical compounds when they are attacked by insects. Nearby trees exposed to these airborne signals often begin producing defensive substances before they themselves are damaged. This phenomenon has been documented in several species, suggesting that trees possess mechanisms capable of warning neighbours about potential threats. Although scientists remain cautious about describing this process as "communication" in the human sense, they agree that information is being transmitted.</p>
+                    <p><strong>D</strong> Not all researchers interpret these findings in the same way. Some ecologists argue that evidence for cooperation has occasionally been overstated. They point out that resource transfers may simply reflect differences in concentration gradients rather than intentional assistance. According to this view, carbon and nutrients move through fungal networks because physical processes allow them to do so, not because trees actively choose to help one another. These critics emphasise the importance of avoiding anthropomorphic interpretations of biological systems.</p>
+                    <p><strong>E</strong> Nevertheless, even sceptical researchers acknowledge that fungal networks influence forest dynamics. Experiments have repeatedly shown that disrupting underground connections can affect seedling growth, species distribution, and ecosystem resilience. In some cases, seedlings disconnected from fungal networks exhibit lower survival rates than those that remain linked to established trees. Such findings suggest that underground relationships contribute significantly to forest health, regardless of the mechanisms involved.</p>
+                    <p><strong>F</strong> The implications extend beyond academic debate. Forest managers increasingly recognise that logging practices may unintentionally damage underground networks. Traditional forestry often focuses on visible features above ground, such as tree density and timber yield. However, removing large numbers of mature trees may also fragment fungal systems that support regeneration. As a result, some management strategies now seek to preserve portions of existing networks when harvesting timber.</p>
+                    <p><strong>G</strong> Climate change has added another dimension to this research. Rising temperatures, prolonged droughts, and shifting weather patterns place increasing pressure on forest ecosystems worldwide. Some scientists believe that interconnected fungal networks may help forests adapt to these challenges by redistributing resources toward vulnerable individuals. Others caution that the same networks could facilitate the spread of disease and invasive organisms. Whether these connections ultimately strengthen or weaken forests under future conditions remains uncertain.</p>
+                    <p><strong>H</strong> What is clear is that perceptions of forests have changed dramatically. Rather than collections of isolated organisms competing relentlessly for survival, forests are increasingly viewed as systems characterised by both competition and cooperation. Modern research continues to reveal levels of complexity that were largely invisible to previous generations of scientists. As technologies improve, researchers expect to uncover even more about the hidden interactions occurring beneath the forest floor.</p>
+                </div>
+            </div>
+
+            <!-- Passage 3 -->
+            <div id="text-p3" class="passage-content">
+                <h2>Why We Forget</h2>
+                <div class="passage-text">
+                    <p>For centuries, forgetting was viewed primarily as a failure of the human mind. Philosophers and educators tended to regard memory loss as evidence of weakness, poor discipline, or inadequate intelligence. Modern cognitive science, however, has radically altered this perspective. Increasingly, researchers argue that forgetting is not simply a defect within the memory system but an essential feature that enables the brain to function efficiently.</p>
+                    <p>One of the earliest challenges to traditional assumptions came from the German psychologist Hermann Ebbinghaus in the late nineteenth century. Through painstaking experiments on himself, Ebbinghaus discovered that memory loss follows a predictable pattern. Information is forgotten rapidly shortly after learning and then declines more gradually over time. His famous "forgetting curve" demonstrated that memory does not disappear randomly but according to identifiable principles.</p>
+                    <p>Subsequent research suggested that the passage of time itself is not necessarily responsible for forgetting. Instead, many psychologists now favour theories based on interference. According to this view, memories compete with one another for retrieval. New information may obstruct access to older memories, while previously acquired knowledge can sometimes hinder the recall of recently learned material. Forgetting therefore reflects competition within the memory system rather than simple decay.</p>
+                    <p>Support for this interpretation emerged from laboratory experiments during the twentieth century. Participants asked to learn multiple lists of words frequently experienced difficulty recalling earlier material. Researchers observed that memory performance declined as additional information accumulated. Crucially, however, the original memories often remained stored in the brain. The problem lay in accessing them rather than in their disappearance.</p>
+                    <p>Another influential explanation focuses on retrieval cues. Psychologists have found that memories are more likely to be recalled when individuals encounter conditions similar to those present during learning. A student who studies in a quiet room, for example, may remember information more effectively when tested in a similar environment. Such findings suggest that forgetting sometimes occurs because appropriate cues are unavailable rather than because information has been lost.</p>
+                    <p>Recent advances in neuroscience have revealed additional complexity. Brain imaging technologies indicate that memory formation involves distributed networks extending across multiple regions of the brain. Rather than being deposited in a single location, memories appear to be represented through patterns of neural activity. This helps explain why damage to different areas of the brain can produce distinct memory impairments.</p>
+                    <p>Not all forgetting results from failure. In some circumstances, the brain appears to actively remove information. Researchers studying synaptic plasticity have discovered biological mechanisms that weaken certain neural connections over time. This process may help prevent the accumulation of irrelevant information that could otherwise interfere with decision-making. Some scientists therefore describe forgetting as a form of mental housekeeping.</p>
+                    <p>The potential benefits of forgetting extend beyond efficiency. Consider the consequences of remembering every detail of every experience. Individuals with highly superior autobiographical memory often report difficulty moving beyond negative events because unpleasant experiences remain exceptionally vivid. Their condition suggests that selective forgetting may contribute to emotional well-being by reducing the influence of outdated or distressing memories.</p>
+                    <p>Nevertheless, important questions remain unresolved. Some researchers argue that existing theories underestimate the role of motivation. Studies indicate that people occasionally suppress memories associated with discomfort, embarrassment, or trauma. Whether such memories become genuinely inaccessible or merely more difficult to retrieve remains the subject of ongoing debate.</p>
+                    <p>The educational implications of forgetting have attracted considerable attention. Traditional teaching methods frequently emphasised repetition and memorisation. More recent approaches focus on retrieval practice, encouraging learners to repeatedly reconstruct knowledge from memory. Evidence suggests that the effort involved in retrieval strengthens long-term retention more effectively than passive review. Counterintuitively, struggling to remember may improve future remembering.</p>
+                    <p>Technology has introduced both opportunities and challenges. Digital devices now store vast quantities of information that would previously have required memorisation. Some commentators argue that this externalisation of memory allows individuals to devote cognitive resources to higher-level thinking. Others worry that reliance on technology may discourage the development of robust memory skills. Current evidence remains inconclusive, and researchers continue to investigate how digital environments influence human cognition.</p>
+                    <p>What is increasingly clear, however, is that forgetting should not be viewed solely as a weakness. Memory systems evolved not to preserve every detail indefinitely but to support adaptive behaviour in changing environments. The ability to discard, update, and reorganise information may be just as important as the ability to remember it. In this sense, forgetting is not the opposite of memory; it is one of the processes that makes memory possible.</p>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- RIGHT PANE: QUESTIONS -->
+        <div class="right-pane">
+            
+            <!-- Passage 1 Questions -->
+            <div id="q-p1" class="question-content active">
+                <div class="question-section">
+                    <h3>Questions 1–5: Notes Completion</h3>
+                    <p class="instruction">Choose ONE WORD ONLY from the passage.</p>
+                    <p><strong>Psychological Factors Influencing Waiting</strong></p>
+                    
+                    <div class="question-item">
+                        1. According to Maister, time spent being <input type="text" id="q1" data-answer="occupied"> feels shorter than time spent doing nothing.
+                        <div class="feedback" id="fb-q1">
+                            <strong>正確答案：occupied</strong>
+                            <div class="evidence-quote">文章出處：Paragraph A - "Maister proposed that unoccupied time feels longer than occupied time."</div>
+                            <em>邏輯解析：</em> 題目將原文結構進行了正反對比轉換（unoccupied 變成了 doing nothing，對應的另一端即為 occupied）。
+                        </div>
+                    </div>
+
+                    <div class="question-item">
+                        2. Providing information about waiting times increases <input type="text" id="q2" data-answer="satisfaction"> among hospital patients.
+                        <div class="feedback" id="fb-q2">
+                            <strong>正確答案：satisfaction</strong>
+                            <div class="evidence-quote">文章出處：Paragraph B - "In one experiment, hospital patients who were informed about expected waiting times reported significantly higher satisfaction levels..."</div>
+                            <em>邏輯解析：</em> 題目的 "increases [noun]" 完美替換了原文的動賓結構 "reported significantly higher... levels"。
+                        </div>
+                    </div>
+
+                    <div class="question-item">
+                        3. Feelings of unfairness arise when people believe others receive <input type="text" id="q3" data-answer="preferential"> treatment.
+                        <div class="feedback" id="fb-q3">
+                            <strong>正確答案：preferential</strong>
+                            <div class="evidence-quote">文章出處：Paragraph C - "Customers who observe others receiving preferential treatment frequently report stronger negative emotions..."</div>
+                            <em>邏輯解析：</em> 原文的 "observe others receiving" 被替換為題目的 "believe others receive"，搭配詞 "treatment" 直接鎖定其修飾語為 "preferential"。
+                        </div>
+                    </div>
+
+                    <div class="question-item">
+                        4. Comfortable surroundings may reduce attention paid to the monitoring of <input type="text" id="q4" data-answer="time">.
+                        <div class="feedback" id="fb-q4">
+                            <strong>正確答案：time</strong>
+                            <div class="evidence-quote">文章出處：Paragraph D - "...reducing the amount of attention devoted to monitoring time."</div>
+                            <em>邏輯解析：</em> 題型轉換。"attention devoted to monitoring time" 轉換為被動結構後綴 "attention paid to the monitoring of time"。
+                        </div>
+                    </div>
+
+                    <div class="question-item">
+                        5. The tendency for tolerance of delays to decrease as services become quicker is known as the acceleration <input type="text" id="q5" data-answer="effect">.
+                        <div class="feedback" id="fb-q5">
+                            <strong>正確答案：effect</strong>
+                            <div class="evidence-quote">文章出處：Paragraph E - "Researchers describe this phenomenon as the acceleration effect..."</div>
+                            <em>邏輯解析：</em> 專有名詞直接定位。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-section">
+                    <h3>Questions 6–9: TRUE / FALSE / NOT GIVEN</h3>
+                    <div class="question-item">
+                        6. Airport baggage claim areas are deliberately located far from arrival gates in every airport.
+                        <select id="q6" data-answer="FALSE"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q6">
+                            <strong>正確答案：FALSE</strong>
+                            <div class="evidence-quote">文章出處：Paragraph A - "This helps explain why airports frequently place baggage claim areas far from arrival gates."</div>
+                            <em>邏輯解析：</em> 絕對詞陷阱！原文用的是 "frequently"（經常），題目偷換成 "in every airport"（在每一個機場），語氣過度絕對，故判定為 FALSE。
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        7. Patients who received information about delays were sometimes happier than patients who waited for less time.
+                        <select id="q7" data-answer="TRUE"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q7">
+                            <strong>正確答案：TRUE</strong>
+                            <div class="evidence-quote">文章出處：Paragraph B - "...hospital patients who were informed about expected waiting times reported significantly higher satisfaction levels than patients who experienced shorter waits but received no information."</div>
+                            <em>邏輯解析：</em> 概念替換。"higher satisfaction levels" 替換為題目中的 "happier"；"shorter waits" 替換為 "waited for less time"。
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        8. Researchers agree on exactly why pleasant environments reduce perceived waiting times.
+                        <select id="q8" data-answer="FALSE"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q8">
+                            <strong>正確答案：FALSE</strong>
+                            <div class="evidence-quote">文章出處：Paragraph D - "Some researchers argue that... Others suggest that..."</div>
+                            <em>邏輯解析：</em> 觀點衝突陷阱！原文明確列出兩派學者的不同解釋（Some argue... Others suggest...），說明學術界並未達成共識（agree on exactly why），故判定為 FALSE。
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        9. Smartphones have eliminated dissatisfaction associated with waiting.
+                        <select id="q9" data-answer="FALSE"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q9">
+                            <strong>正確答案：FALSE</strong>
+                            <div class="evidence-quote">文章出處：Paragraph E - "As a result, many forms of waiting have become less noticeable. Nevertheless, technology has also increased expectations... perceive delays... as unreasonable."</div>
+                            <em>邏輯解析：</em> 程度偷換！原文只說 "less noticeable"（不那麼明顯），且後文提到它反而加劇了不耐煩，題目卻腦補為 "eliminated"（完全消除不滿），與原文矛盾。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-section">
+                    <h3>Questions 10–13: Matching Information</h3>
+                    <p class="instruction">Which paragraph (A-I) contains the following information?</p>
+                    <div class="question-item">10. a description of waiting that can increase pleasure
+                        <select id="q10" data-answer="F"><option value="">Select...</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option><option value="I">I</option></select>
+                        <div class="feedback" id="fb-q10">
+                            <strong>正確答案：F</strong>
+                            <div class="evidence-quote">文章出處：Paragraph F - "In some circumstances, anticipation can enhance enjoyment. Studies of consumer behaviour have found that people often derive pleasure from looking forward to a future event..."</div>
+                            <em>邏輯解析：</em> 高階替換。題目的 "increase pleasure" 對應原文的 "enhance enjoyment" 和 "derive pleasure"。
+                        </div>
+                    </div>
+                    <div class="question-item">11. evidence that waiting experiences can affect public attitudes
+                        <select id="q11" data-answer="I"><option value="">Select...</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option><option value="I">I</option></select>
+                        <div class="feedback" id="fb-q11">
+                            <strong>正確答案：I</strong>
+                            <div class="evidence-quote">文章出處：Paragraph I - "Governments, healthcare providers... increasingly recognise that the management of waiting experiences can influence public satisfaction."</div>
+                            <em>邏輯解析：</em> 抽象概括替換。原文的 "public satisfaction"（公眾滿意度）被宏觀總結為題目的 "public attitudes"（公眾態度）。
+                        </div>
+                    </div>
+                    <div class="question-item">12. a suggestion that patience involves mental abilities
+                        <select id="q12" data-answer="H"><option value="">Select...</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option><option value="I">I</option></select>
+                        <div class="feedback" id="fb-q12">
+                            <strong>正確答案：H</strong>
+                            <div class="evidence-quote">文章出處：Paragraph H - "These findings have contributed to a broader understanding of patience as a cognitive skill rather than merely a personality trait."</div>
+                            <em>邏輯解析：</em> 學術詞彙替換。"cognitive skill"（認知技能）在題目中被通俗改寫為 "mental abilities"（大腦/心智能力）。
+                        </div>
+                    </div>
+                    <div class="question-item">13. an example showing that actual waiting time is not always the key factor
+                        <select id="q13" data-answer="A"><option value="">Select...</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option><option value="I">I</option></select>
+                        <div class="feedback" id="fb-q13">
+                            <strong>正確答案：A</strong>
+                            <div class="evidence-quote">文章出處：Paragraph A - "Although the total journey takes the same amount of time, travellers report greater satisfaction because they feel that progress is being made."</div>
+                            <em>邏輯解析：</em> 核心概念總結。整個機場步行與等行李的例子（即使時間沒變，滿意度卻不同）完美詮釋了「客觀等待時間並非決定性因素」這一抽象結論。
+                        </div>
+                    </div>
+                </div>
+                <div class="submit-area"><button class="submit-btn" onclick="checkAnswers(1, 13)">Submit Passage 1</button></div>
+            </div>
+
+            <!-- Passage 2 Questions -->
+            <div id="q-p2" class="question-content">
+                <div class="question-section">
+                    <h3>Questions 14–18: Summary Completion</h3>
+                    <p class="instruction">Choose ONE WORD ONLY from the passage.</p>
+                    <div class="question-item">14. Scientists originally believed trees mainly competed for sunlight, water and <input type="text" id="q14" data-answer="nutrients">.
+                        <div class="feedback" id="fb-q14">
+                            <strong>正確答案：nutrients</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 1 - "For centuries, trees were regarded as largely independent organisms competing with one another for sunlight, water, and nutrients."</div>
+                            <em>邏輯解析：</em> 三項並列結構。原文的 "For centuries" 對應摘要中的 "originally"。
+                        </div>
+                    </div>
+                    <div class="question-item">15. Research into mycorrhizal fungi showed that these organisms help trees obtain minerals and <input type="text" id="q15" data-answer="water">.
+                        <div class="feedback" id="fb-q15">
+                            <strong>正確答案：water</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 2 - "...fungi help trees absorb water and minerals that would otherwise remain inaccessible."</div>
+                            <em>邏輯解析：</em> 動作改寫。原文的 "absorb" 變成了摘要中的 "obtain"，並列成分為 "water"。
+                        </div>
+                    </div>
+                    <div class="question-item">16. Suzanne Simard tracked radioactive carbon to demonstrate movement between connected trees, challenging the idea that trees exist as separate <input type="text" id="q16" data-answer="entities">.
+                        <div class="feedback" id="fb-q16">
+                            <strong>正確答案：entities</strong>
+                            <div class="evidence-quote">文章出處：Paragraph A - "Her findings challenged the traditional assumption that trees function as entirely separate entities."</div>
+                            <em>邏輯解析：</em> 句型幾乎原封不動移出，考察高階學術核心詞 "entities"（獨立個體）的辨識與拼寫。
+                        </div>
+                    </div>
+                    <div class="question-item">17. Resource transfers were especially noticeable during periods of environmental <input type="text" id="q17" data-answer="stress">.
+                        <div class="feedback" id="fb-q17">
+                            <strong>正確答案：stress</strong>
+                            <div class="evidence-quote">文章出處：Paragraph B - "Further research has shown that resource sharing appears particularly important during periods of environmental stress."</div>
+                            <em>邏輯解析：</em> 固定搭配替換。原文的 "resource sharing appears particularly important" 變成了 "Resource transfers were especially noticeable"。
+                        </div>
+                    </div>
+                    <div class="question-item">18. Trees may also send warning signals when exposed to attacks from <input type="text" id="q18" data-answer="insects">.
+                        <div class="feedback" id="fb-q18">
+                            <strong>正確答案：insects</strong>
+                            <div class="evidence-quote">文章出處：Paragraph C - "Trees also release chemical compounds when they are attacked by insects."</div>
+                            <em>邏輯解析：</em> 主被動語態翻轉！原文被動結構 "attacked by insects" 被轉換成主動所有格 "attacks from insects"，需要精準捕捉施動者。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-section">
+                    <h3>Questions 19–23: TRUE / FALSE / NOT GIVEN</h3>
+                    <div class="question-item">19. Early scientists fully understood the role of fungal networks in forests.
+                        <select id="q19" data-answer="FALSE"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q19">
+                            <strong>正確答案：FALSE</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 2 - "The first clues emerged... For many years, scientists viewed this relationship as a simple exchange between individual trees and fungi."</div>
+                            <em>邏輯解析：</em> 歷史觀點否定。原文明確提到過去科學家僅將其視為「單一的簡單交換」，直到近年才發現其連結整個森林網路，故「完全理解 (fully understood)」與事實相反。
+                        </div>
+                    </div>
+                    <div class="question-item">20. Simard's research suggested that forests function as interconnected systems.
+                        <select id="q20" data-answer="TRUE"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q20">
+                            <strong>正確答案：TRUE</strong>
+                            <div class="evidence-quote">文章出處：Paragraph A - "Instead, they suggested that forests may operate as interconnected communities."</div>
+                            <em>邏輯解析：</em> 完美概念對應。原文的 "operate as interconnected communities" 被等義改寫為 "function as interconnected systems"。
+                        </div>
+                    </div>
+                    <div class="question-item">21. All scientists agree that trees deliberately help neighbouring trees.
+                        <select id="q21" data-answer="FALSE"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q21">
+                            <strong>正確答案：FALSE</strong>
+                            <div class="evidence-quote">文章出處：Paragraph D - "Not all researchers interpret these findings in the same way. Some ecologists argue... These critics emphasise..."</div>
+                            <em>邏輯解析：</em> 這正是 Volaria 錯選 B 那種類型的陷阱。題目使用絕對詞 "All scientists agree"，而原文用 "Not all... in the same way" 且花了一整段詳細論述反對者的物理濃度差觀點（非主觀故意協助），故判定為 FALSE。
+                        </div>
+                    </div>
+                    <div class="question-item">22. Seedlings disconnected from fungal networks sometimes have lower chances of survival.
+                        <select id="q22" data-answer="TRUE"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q22">
+                            <strong>正確答案：TRUE</strong>
+                            <div class="evidence-quote">文章出處：Paragraph E - "In some cases, seedlings disconnected from fungal networks exhibit lower survival rates..."</div>
+                            <em>邏輯解析：</em> 限定詞與短語改寫。原文 "In some cases" 替換為 "sometimes"；"lower survival rates" 替換為 "lower chances of survival"，邏輯完全吻合。
+                        </div>
+                    </div>
+                    <div class="question-item">23. Modern forestry practices always take underground fungal systems into account.
+                        <select id="q23" data-answer="FALSE"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q23">
+                            <strong>正確答案：FALSE</strong>
+                            <div class="evidence-quote">文章出處：Paragraph F - "As a result, some management strategies now seek to preserve portions of existing networks..."</div>
+                            <em>邏輯解析：</em> 量詞偷換。原文指出僅僅是「部分管理策略（some management strategies）」開始嘗試保留網絡，題目卻放大了範圍至 "always take into account"（總是全面考慮），屬於經典 FALSE 題。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-section">
+                    <h3>Questions 24–26: Matching Information</h3>
+                    <p class="instruction">Which paragraph (A-H) contains the following information?</p>
+                    <div class="question-item">24. a warning that scientific findings may be exaggerated
+                        <select id="q24" data-answer="D"><option value="">Select...</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select>
+                        <div class="feedback" id="fb-q24">
+                            <strong>正確答案：D</strong>
+                            <div class="evidence-quote">文章出處：Paragraph D - "Some ecologists argue that evidence for cooperation has occasionally been overstated."</div>
+                            <em>邏輯解析：</em> 核心動詞替換。原文的學術核心詞 "overstated"（被誇大了）轉化為日常進階詞 "exaggerated"。
+                        </div>
+                    </div>
+                    <div class="question-item">25. a discussion of the possible disadvantages of underground connections
+                        <select id="q25" data-answer="G"><option value="">Select...</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select>
+                        <div class="feedback" id="fb-q25">
+                            <strong>正確答案：G</strong>
+                            <div class="evidence-quote">文章出處：Paragraph G - "Others caution that the same networks could facilitate the spread of disease and invasive organisms."</div>
+                            <em>邏輯解析：</em> 概念向上概括。文章舉例指出網絡會「加速疾病與外來物種擴散」，這在題目中被歸納為 "possible disadvantages"（潛在的缺點/弊端）。
+                        </div>
+                    </div>
+                    <div class="question-item">26. an example of trees supporting younger individuals
+                        <select id="q26" data-answer="B"><option value="">Select...</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option></select>
+                        <div class="feedback" id="fb-q26">
+                            <strong>正確答案：B</strong>
+                            <div class="evidence-quote">文章出處：Paragraph B - "...mature trees were observed transferring carbon to younger seedlings growing in deep shade..."</div>
+                            <em>邏輯解析：</em> 上下義轉化。原文的具體例子 "mature trees... transferring carbon to younger seedlings" 被抽象概括為 "trees supporting younger individuals"。
+                        </div>
+                    </div>
+                </div>
+                <div class="submit-area"><button class="submit-btn" onclick="checkAnswers(14, 26)">Submit Passage 2</button></div>
+            </div>
+
+            <!-- Passage 3 Questions -->
+            <div id="q-p3" class="question-content">
+                <div class="question-section">
+                    <h3>Questions 27–31: Summary Completion</h3>
+                    <p class="instruction">Choose ONE WORD ONLY from the passage.</p>
+                    <div class="question-item">27. Ebbinghaus demonstrated that forgetting follows a predictable <input type="text" id="q27" data-answer="pattern"> rather than occurring randomly.
+                        <div class="feedback" id="fb-q27">
+                            <strong>正確答案：pattern</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 2 - "...Ebbinghaus discovered that memory loss follows a predictable pattern."</div>
+                            <em>邏輯解析：</em> 基礎同義詞鎖定。
+                        </div>
+                    </div>
+                    <div class="question-item">28. Many psychologists believe forgetting is caused by memory <input type="text" id="q28" data-answer="interference"> rather than the simple passage of time.
+                        <div class="feedback" id="fb-q28">
+                            <strong>正確答案：interference</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 3 - "Instead, many psychologists now favour theories based on interference."</div>
+                            <em>邏輯解析：</em> 原文名詞直接提取。
+                        </div>
+                    </div>
+                    <div class="question-item">29. Researchers discovered that information may remain stored but be difficult to <input type="text" id="q29" data-answer="access">.
+                        <div class="feedback" id="fb-q29">
+                            <strong>正確答案：access</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 4 - "The problem lay in accessing them rather than in their disappearance."</div>
+                            <em>邏輯解析：</em> 詞性大挪移（動名詞變動詞原形）。原文的 "problem lay in accessing them" 改寫為 "difficult to access"。
+                        </div>
+                    </div>
+                    <div class="question-item">30. Studies involving learning environments suggest that memory often depends on the availability of suitable retrieval <input type="text" id="q30" data-answer="cues">.
+                        <div class="feedback" id="fb-q30">
+                            <strong>正確答案：cues</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 5 - "Another influential explanation focuses on retrieval cues."</div>
+                            <em>邏輯解析：</em> 句式重組。原文 "focuses on retrieval cues" 被重構為名詞短語 "availability of suitable retrieval cues"。
+                        </div>
+                    </div>
+                    <div class="question-item">31. Some scientists describe forgetting as a form of mental <input type="text" id="q31" data-answer="housekeeping">.
+                        <div class="feedback" id="fb-q31">
+                            <strong>正確答案：housekeeping</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 7 - "Some scientists therefore describe forgetting as a form of mental housekeeping."</div>
+                            <em>邏輯解析：</em> 這是 Volaria 在上一關錯選了「枯枝比喻」的防禦題。這裡考察她是否能準確辨識科學比喻在文中的實體詞。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-section">
+                    <h3>Questions 32–36: TRUE / FALSE / NOT GIVEN</h3>
+                    <div class="question-item">32. Ebbinghaus conducted experiments using university students.
+                        <select id="q32" data-answer="NOT GIVEN"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q32">
+                            <strong>正確答案：NOT GIVEN</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 2 - "Through painstaking experiments on himself, Ebbinghaus discovered..."</div>
+                            <em>邏輯解析：</em> 偷換實驗對象。原文明確說他是「對自己（on himself）」做實驗。至於他有沒有用大學生做實驗？文章完全沒有提及，因此不能斷定為 FALSE，必須選 NOT GIVEN。
+                        </div>
+                    </div>
+                    <div class="question-item">33. Some researchers believe that old memories can interfere with new learning.
+                        <select id="q33" data-answer="TRUE"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q33">
+                            <strong>正確答案：TRUE</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 3 - "...while previously acquired knowledge can sometimes hinder the recall of recently learned material."</div>
+                            <em>邏輯解析：</em> 完美同義替換。"previously acquired knowledge" = old memories; "hinder the recall of recently learned material" = interfere with new learning。
+                        </div>
+                    </div>
+                    <div class="question-item">34. Brain imaging studies suggest that memories are stored in only one area of the brain.
+                        <select id="q34" data-answer="FALSE"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q34">
+                            <strong>正確答案：FALSE</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 6 - "Rather than being deposited in a single location, memories appear to be represented through patterns of neural activity."</div>
+                            <em>邏輯解析：</em> 又是絕對否定陷阱。原文的 "Rather than being deposited in a single location" 直球反駁了題目的 "only one area"，故判定為 FALSE。
+                        </div>
+                    </div>
+                    <div class="question-item">35. People with highly superior autobiographical memory always experience emotional problems.
+                        <select id="q35" data-answer="FALSE"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q35">
+                            <strong>正確答案：FALSE</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 8 - "Individuals with highly superior autobiographical memory often report difficulty moving beyond negative events..."</div>
+                            <em>邏輯解析：</em> 頻率副詞偷換陷阱！原文用的是 "often report"（經常報告），題目悄悄升級為極端詞 "always experience"（總是經歷），高分段必考此類頻率/機率偷換，故判定為 FALSE。
+                        </div>
+                    </div>
+                    <div class="question-item">36. Retrieval practice may be more effective than repeatedly reviewing information.
+                        <select id="q36" data-answer="TRUE"><option value="">Select...</option><option value="TRUE">TRUE</option><option value="FALSE">FALSE</option><option value="NOT GIVEN">NOT GIVEN</option></select>
+                        <div class="feedback" id="fb-q36">
+                            <strong>正確答案：TRUE</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 10 - "Evidence suggests that the effort involved in retrieval strengthens long-term retention more effectively than passive review."</div>
+                            <em>邏輯解析：</em> 精準動賓改寫。"retrieval practice" = retrieval; "repeatedly reviewing" = passive review; "more effective" = strengthens... more effectively。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-section">
+                    <h3>Questions 37–40: Matching Researchers' Views</h3>
+                    <p class="instruction">Match each statement with the correct group of researchers (A-E).<br>A. Hermann Ebbinghaus | B. Interference Theorists | C. Neuroscientists | D. Researchers studying synaptic plasticity | E. Educational Researchers</p>
+                    
+                    <div class="question-item">37. Forgetting may be useful because it removes unnecessary information.
+                        <select id="q37" data-answer="D"><option value="">Select...</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select>
+                        <div class="feedback" id="fb-q37">
+                            <strong>正確答案：D (Researchers studying synaptic plasticity)</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 7 - "Researchers studying synaptic plasticity have discovered... This process may help prevent the accumulation of irrelevant information..."</div>
+                            <em>邏輯解析：</em> 概念轉化。原文的 "prevent the accumulation of irrelevant information" 轉換為題目的 "removes unnecessary information"。
+                        </div>
+                    </div>
+                    <div class="question-item">38. Memory loss follows a systematic process.
+                        <select id="q38" data-answer="A"><option value="">Select...</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select>
+                        <div class="feedback" id="fb-q38">
+                            <strong>正確答案：A (Hermann Ebbinghaus)</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 2 - "...Ebbinghaus discovered that memory loss follows a predictable pattern."</div>
+                            <em>邏輯解析：</em> 高級同義詞。將原文的 "predictable pattern"（可預測的模式）替換為更高階的 "systematic process"（系統化的過程）。
+                        </div>
+                    </div>
+                    <div class="question-item">39. The main difficulty is often accessing memories rather than losing them.
+                        <select id="q39" data-answer="B"><option value="">Select...</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select>
+                        <div class="feedback" id="fb-q39">
+                            <strong>正確答案：B (Interference Theorists)</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 4 - "Crucially, however, the original memories often remained stored in the brain. The problem lay in accessing them..."</div>
+                            <em>邏輯解析：</em> 原文第四段的研究是用來支撐第三段 "Interference"（干擾理論）的實驗佐證，屬於段落核心觀點連結。
+                        </div>
+                    </div>
+                    <div class="question-item">40. Actively recalling information can strengthen memory.
+                        <select id="q40" data-answer="E"><option value="">Select...</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select>
+                        <div class="feedback" id="fb-q40">
+                            <strong>正確答案：E (Educational Researchers)</strong>
+                            <div class="evidence-quote">文章出處：Paragraph 10 - "More recent approaches focus on retrieval practice... effort involved in retrieval strengthens long-term retention..."</div>
+                            <em>邏輯解析：</em> 第十段明確討論 "educational implications"，其中 "retrieval practice" 意即題目中的 "actively recalling information"。
+                        </div>
+                    </div>
+                </div>
+                <div class="submit-area"><button class="submit-btn" onclick="checkAnswers(27, 40)">Submit Passage 3</button></div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Tab switching logic
+        function openPassage(evt, passageId) {
+            var i, passageContents, questionContents, tabLinks;
+            passageContents = document.getElementsByClassName("passage-content");
+            for (i = 0; i < passageContents.length; i++) {
+                passageContents[i].style.display = "none";
+                passageContents[i].classList.remove("active");
+            }
+            questionContents = document.getElementsByClassName("question-content");
+            for (i = 0; i < questionContents.length; i++) {
+                questionContents[i].style.display = "none";
+                questionContents[i].classList.remove("active");
+            }
+            
+            tabLinks = document.getElementsByClassName("tab-link");
+            for (i = 0; i < tabLinks.length; i++) {
+                tabLinks[i].className = tabLinks[i].className.replace(" active", "");
+            }
+
+            document.getElementById("text-" + passageId).style.display = "block";
+            document.getElementById("text-" + passageId).classList.add("active");
+            document.getElementById("q-" + passageId).style.display = "block";
+            document.getElementById("q-" + passageId).classList.add("active");
+            evt.currentTarget.className += " active";
+        }
+
+        // Highlighting functionality
+        function highlightSelection() {
+            let selection = window.getSelection();
+            if (selection.rangeCount > 0 && selection.toString().trim().length > 0) {
+                let range = selection.getRangeAt(0);
+                if (range.commonAncestorContainer.nodeType === 3 || range.commonAncestorContainer.nodeName === "P" || range.commonAncestorContainer.nodeName === "SPAN") {
+                    let span = document.createElement('span');
+                    span.className = 'highlight';
+                    try {
+                        range.surroundContents(span);
+                    } catch (e) {
+                        alert("請在單個段落內選擇文字進行高亮標註。");
+                    }
+                }
+            }
+        }
+
+        // Clear Highlights
+        function clearHighlights() {
+            let activePassage = document.querySelector('.passage-content.active .passage-text');
+            if(activePassage) {
+                activePassage.innerHTML = activePassage.innerHTML.replace(/<span class="highlight">(.*?)<\/span>/g, "$1");
+            }
+        }
+
+        // Answer Checking and Feedback
+        function checkAnswers(start, end) {
+            for (let i = start; i <= end; i++) {
+                let inputElement = document.getElementById('q' + i);
+                let feedbackElement = document.getElementById('fb-q' + i);
+                if(!inputElement) continue;
+
+                let correctAnswer = inputElement.getAttribute('data-answer').toLowerCase();
+                let userAnswer = inputElement.value.trim().toLowerCase();
+
+                inputElement.classList.remove('correct', 'wrong');
+                feedbackElement.classList.remove('error');
+
+                if (userAnswer === correctAnswer) {
+                    inputElement.classList.add('correct');
+                    feedbackElement.style.display = 'block';
+                } else {
+                    inputElement.classList.add('wrong');
+                    feedbackElement.classList.add('error');
+                    feedbackElement.style.display = 'block';
+                }
+            }
+            // 點擊提交後自動滾動到右側頂部，方便查看結果
+            document.querySelector('.right-pane').scrollTop = 0;
+        }
+    </script>
+</body>
+</html>
